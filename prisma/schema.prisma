@@ -1,0 +1,176 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Medical Center Schema
+model Doctor {
+  id          String   @id @default(cuid())
+  name        String
+  specialty   String
+  bio         String?
+  image       String?
+  experience  Int      // years of experience
+  education   String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  appointments Appointment[]
+  serviceDoctors ServiceDoctor[]
+  
+  @@map("doctors")
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  category    String   // e.g., "skin", "hair", "laser", "beauty", "injection"
+  duration    Int      // duration in minutes
+  price       Float
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  appointments Appointment[]
+  serviceDoctors ServiceDoctor[]
+  beforeAfterGallery BeforeAfterGallery[]
+  
+  @@map("services")
+}
+
+model ServiceDoctor {
+  id        String @id @default(cuid())
+  doctorId  String
+  serviceId String
+  createdAt DateTime @default(now())
+  
+  // Relations
+  doctor  Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  
+  @@unique([doctorId, serviceId])
+  @@map("service_doctors")
+}
+
+model Patient {
+  id          String   @id @default(cuid())
+  firstName   String
+  lastName    String
+  phone       String
+  email       String?
+  nationalId  String?  // optional national ID
+  birthDate   DateTime?
+  gender      String?   // "male", "female", "other"
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  appointments Appointment[]
+  
+  @@map("patients")
+}
+
+model Appointment {
+  id           String    @id @default(cuid())
+  patientId    String
+  doctorId     String
+  serviceId    String
+  appointmentDate DateTime
+  startTime    String    // e.g., "09:00"
+  endTime      String    // e.g., "09:30"
+  status       String    @default("scheduled") // "scheduled", "completed", "cancelled", "no-show"
+  notes        String?
+  totalPrice   Float?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  
+  // Relations
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor  Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  
+  @@map("appointments")
+}
+
+model BlogPost {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  excerpt     String?
+  content     String
+  image       String?
+  category    String?
+  tags        String?  // JSON array of tags
+  isPublished Boolean  @default(false)
+  authorName  String?
+  readTime    Int?     // reading time in minutes
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("blog_posts")
+}
+
+model BeforeAfterGallery {
+  id        String   @id @default(cuid())
+  serviceId String
+  title     String?
+  beforeImage String
+  afterImage  String
+  description String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  
+  @@map("before_after_gallery")
+}
+
+model ClinicInfo {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  address     String?
+  phone       String?
+  email       String?
+  website     String?
+  workingHours String? // JSON object with working hours
+  googleMapsUrl String?
+  whatsappNumber String?
+  socialMedia  String?  // JSON object with social media links
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("clinic_info")
+}
+
+model TimeSlot {
+  id           String   @id @default(cuid())
+  doctorId     String
+  date         String   // YYYY-MM-DD format
+  startTime    String   // HH:mm format
+  endTime      String   // HH:mm format
+  isAvailable  Boolean  @default(true)
+  appointmentId String?  // nullable, references appointment when booked
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  @@unique([doctorId, date, startTime])
+  @@map("time_slots")
+}
